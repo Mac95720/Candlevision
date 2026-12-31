@@ -1,11 +1,16 @@
-import { analyzeCandlesticks } from './engine.js';
+import { analyzeCandlesticks } from './engine.js?v=1.2.1';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.1';
 const STORAGE_STATS_KEY = 'candlevision_stats_v1';
 const STORAGE_API_KEY = 'candlevision_twelvedata_key';
 
 let apiKey = localStorage.getItem(STORAGE_API_KEY) || '';
-let stats = JSON.parse(localStorage.getItem(STORAGE_STATS_KEY) || '{"wins":0,"losses":0,"dojis":0,"history":[]}');
+let stats = { wins: 0, losses: 0, dojis: 0, history: [] };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_STATS_KEY) || 'null');
+  if (saved && Array.isArray(saved.history)) stats = saved;
+} catch {}
+
 let candles = [];
 let pendingPrediction = null;
 let lastBucket = null;
@@ -16,6 +21,7 @@ let deferredPrompt = null;
 const els = {
   asset: document.getElementById('asset-select'),
   tf: document.getElementById('tf-select'),
+  modeTag: document.getElementById('mode-tag'),
   cdTime: document.getElementById('countdown-time'),
   cdBar: document.getElementById('countdown-bar'),
   btnScanManual: document.getElementById('btn-scan-manual'),
@@ -35,6 +41,17 @@ const els = {
   apiBadge: document.getElementById('api-status-badge'),
   pwaMsg: document.getElementById('pwa-msg')
 };
+
+function currentMode() {
+  const opt = els.asset.options[els.asset.selectedIndex];
+  return opt?.dataset?.mode || 'BINARIA';
+}
+
+function syncModeLabels() {
+  const mode = currentMode();
+  els.modeTag.textContent = `PREDICCIÓN PRÓXIMA VELA • OPCIÓN ${mode}`;
+  els.chartMeta.textContent = `${els.asset.value} • ${mode} • ${els.tf.value}`;
+}
 
 function tfSeconds(tf) {
   if (tf === '5min') return 300;
@@ -146,7 +163,7 @@ function renderStats() {
   els.historyBody.innerHTML = stats.history.slice(0, 20).map(row => `
     <tr>
       <td>${row.time}</td>
-      <td>${row.asset} / ${row.tf}</td>
+      <td>${row.asset} • ${row.mode || 'BINARIA'} / ${row.tf}</td>
       <td><strong>${row.pred}</strong></td>
       <td>${row.pattern}</td>
       <td>${row.real}</td>
@@ -183,6 +200,7 @@ function evaluatePreviousAndPredict() {
     stats.history.unshift({
       time: new Date().toLocaleTimeString(),
       asset: pendingPrediction.asset,
+      mode: pendingPrediction.mode,
       tf: pendingPrediction.tf,
       pred: pendingPrediction.decision,
       pattern: pendingPrediction.pattern,
@@ -194,15 +212,17 @@ function evaluatePreviousAndPredict() {
   }
 
   const analysis = analyzeCandlesticks(candles);
+  const mode = currentMode();
   pendingPrediction = {
     ...analysis,
     asset: els.asset.value,
+    mode,
     tf: els.tf.value
   };
 
   els.signalDisplay.className = 'signal-display ' + (analysis.decision === 'CALL' ? 'call' : analysis.decision === 'PUT' ? 'put' : '');
   els.signalText.textContent = analysis.decision === 'CALL' ? 'COMPRAR (CALL ▲)' : analysis.decision === 'PUT' ? 'VENDER (PUT ▼)' : 'ESPERAR';
-  els.signalPattern.textContent = `Patrón: ${analysis.pattern}`;
+  els.signalPattern.textContent = `Patrón / PA: ${analysis.pattern}`;
   els.metaPattern.textContent = analysis.pattern;
   els.metaLast.textContent = analysis.lastCandle;
   els.metaQuality.textContent = analysis.quality;
@@ -260,15 +280,13 @@ function syncAutoButtonsUI() {
   els.btnScanAuto.classList.toggle('active', autoScan);
   els.btnScanAuto.setAttribute('aria-pressed', String(autoScan));
   els.btnScanAuto.textContent = autoScan ? 'ESCANEO AUTOMÁTICO: ON' : 'ESCANEO AUTOMÁTICO: OFF';
-  // Cuando el escaneo automático está activo, el manual se deshabilita; al desactivarlo, vuelve a habilitarse.
   els.btnScanManual.disabled = autoScan;
 }
 
-// Eventos de botones de escaneo
 els.btnScanManual.addEventListener('click', async () => {
   if (autoScan) return;
   els.signalText.textContent = 'ESCANEANDO...';
-  els.signalPattern.textContent = 'Evaluando velas japonesas actuales...';
+  els.signalPattern.textContent = 'Evaluando velas japonesas y acción del precio...';
   await runScan('manual');
 });
 
@@ -313,7 +331,7 @@ document.getElementById('btn-disconnect-api').addEventListener('click', () => {
 });
 
 els.asset.addEventListener('change', async () => {
-  els.chartMeta.textContent = `${els.asset.value} • ${els.tf.value}`;
+  syncModeLabels();
   pendingPrediction = null;
   if (apiKey) {
     await fetchTwelveDataCandles(els.asset.value, els.tf.value).catch(() => seedDemoCandles());
@@ -324,12 +342,11 @@ els.asset.addEventListener('change', async () => {
 });
 
 els.tf.addEventListener('change', () => {
-  els.chartMeta.textContent = `${els.asset.value} • ${els.tf.value}`;
+  syncModeLabels();
   pendingPrediction = null;
   lastScannedBucketKey = null;
 });
 
-// PWA
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
@@ -370,10 +387,9 @@ document.getElementById('btn-check-update').addEventListener('click', async () =
 });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=1.2.1', { updateViaCache: 'none' }).catch(() => {});
 }
 
-// Reloj real de la vela
 setInterval(() => {
   const sec = tfSeconds(els.tf.value);
   const nowSec = Math.floor(Date.now() / 1000);
@@ -401,7 +417,7 @@ setInterval(() => {
   lastBucket = bucket;
 }, 1000);
 
-// Inicio
+syncModeLabels();
 updateApiUI(Boolean(apiKey));
 syncAutoButtonsUI();
 seedDemoCandles();

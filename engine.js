@@ -1,3 +1,51 @@
+function detectDoubleTouchBounce(candles) {
+  if (!candles || candles.length < 10) return null;
+  const history = candles.slice(-24, -1);
+  const last = candles[candles.length - 1];
+  const avgRange = history.reduce((acc, c) => acc + Math.max(c.high - c.low, 0.000001), 0) / history.length;
+  const tol = Math.max(avgRange * 0.28, 0.000001);
+
+  const lows = history.map((c, i) => ({ i, low: c.low }));
+  const minVal = Math.min(...lows.map(x => x.low));
+  const lowTouches = lows.filter(x => Math.abs(x.low - minVal) <= tol);
+  const clusteredLows = [];
+  for (const t of lowTouches) {
+    if (!clusteredLows.length || t.i - clusteredLows[clusteredLows.length - 1].i >= 2) {
+      clusteredLows.push(t);
+    }
+  }
+  const nearSupportNow = Math.abs(last.low - minVal) <= tol * 1.25 || last.low <= minVal + tol;
+  if (clusteredLows.length >= 2 && nearSupportNow && last.close >= last.open) {
+    return {
+      decision: 'CALL',
+      pattern: 'Doble Toque en Soporte (3er Rebote)',
+      quality: 'Alta',
+      reason: `Acción del precio: el mercado ya tocó 2 veces el mínimo cercano a ${minVal.toFixed(5)} y en el 3er acercamiento muestra reacción/rebote alcista.`
+    };
+  }
+
+  const highs = history.map((c, i) => ({ i, high: c.high }));
+  const maxVal = Math.max(...highs.map(x => x.high));
+  const highTouches = highs.filter(x => Math.abs(x.high - maxVal) <= tol);
+  const clusteredHighs = [];
+  for (const t of highTouches) {
+    if (!clusteredHighs.length || t.i - clusteredHighs[clusteredHighs.length - 1].i >= 2) {
+      clusteredHighs.push(t);
+    }
+  }
+  const nearResistanceNow = Math.abs(last.high - maxVal) <= tol * 1.25 || last.high >= maxVal - tol;
+  if (clusteredHighs.length >= 2 && nearResistanceNow && last.close <= last.open) {
+    return {
+      decision: 'PUT',
+      pattern: 'Doble Toque en Resistencia (3er Rebote)',
+      quality: 'Alta',
+      reason: `Acción del precio: el mercado ya tocó 2 veces el máximo cercano a ${maxVal.toFixed(5)} y en el 3er acercamiento muestra rechazo/rebote bajista.`
+    };
+  }
+
+  return null;
+}
+
 export function analyzeCandlesticks(candles) {
   if (!candles || candles.length < 3) {
     return {
@@ -27,6 +75,11 @@ export function analyzeCandlesticks(candles) {
   const bRatio = b1 / r1;
 
   const lastLabel = isBull(c1) ? 'Alcista (Verde)' : isBear(c1) ? 'Bajista (Roja)' : 'Doji (Neutral)';
+
+  const bounce = detectDoubleTouchBounce(candles);
+  if (bounce) {
+    return { ...bounce, lastCandle: lastLabel };
+  }
 
   if (isBear(c2) && isBull(c1) && c1.close >= c2.open && c1.open <= c2.close && b1 > body(c2)) {
     return {

@@ -1,17 +1,14 @@
-# CandleVision v1.1.0
+# CandleVision v1.2.1
 
-Predictor de velas japonesas cuyo motor funciona exclusivamente mediante estrategias y patrones de velas japonesas.
+Predictor de velas japonesas y acción del precio exclusivo para opciones binarias y digitales (sin margen/apalancamiento).
 
 - **Propietario / Diseñador:** Marco Carvacho
 - **Fecha:** 31/12/2026
-- **Versión:** 1.1.0
+- **Versión:** 1.2.1
 
-## Novedades v1.1.0
-- Botón **ESCANEAR** (manual).
-- Botón **ESCANEO AUTOMÁTICO** que se ejecuta automáticamente en cada cierre de vela, deshabilita el botón manual mientras está activo y vuelve a habilitarlo al desactivarse.
-
-## Cómo desplegar en GitHub Pages
-1. Sube todos estos archivos a tu repositorio de GitHub.
-2. Ve a **Settings → Pages**.
-3. En *Branch*, selecciona `main` y carpeta `/ (root)` y pulsa **Save**.
-4. Abre la URL que te entrega GitHub Pages e instala la PWA en PC o Android.
+## Novedades v1.2.1
+- Revisión completa de IDs entre `index.html` y `app.js` (0 discrepancias).
+- Validación de `manifest.webmanifest` como JSON válido.
+- `sw.js` con `ignoreSearch: true`, soporte `SKIP_WAITING` y limpieza estricta de cachés anteriores.
+- Registro del Service Worker con `{ updateViaCache: 'none' }` y cache-busting `?v=1.2.1` en `styles.css`, `app.js` y `engine.js`.
+- Protección `try/catch` al leer estadísticas desde `localStorage`.
