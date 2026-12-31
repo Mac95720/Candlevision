@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CandleVision v1.1.0 — Predictor de Velas Japonesas</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <meta name="theme-color" content="#070b0e" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.svg" alt="CandleVision Logo" class="brand-icon" />
+        <div>
+          <h1>CANDLEVISION <span class="badge-ver">v1.1.0</span></h1>
+          <p class="subtitle">Motor Exclusivo de Velas Japonesas • <span id="live-indicator" class="dot-live"></span> LIVE</p>
+        </div>
+      </div>
+      <div class="conn-badge" id="api-status-badge">MODO DEMO</div>
+    </header>
+
+    <!-- CONTADOR WINS / LOSSES -->
+    <section class="stats-hero">
+      <div class="stat-card win">
+        <span class="stat-label">ACIERTOS (WINS)</span>
+        <span class="stat-value" id="stat-wins">0</span>
+      </div>
+      <div class="stat-card loss">
+        <span class="stat-label">FALLOS (LOSSES)</span>
+        <span class="stat-value" id="stat-losses">0</span>
+      </div>
+      <div class="stat-card doji">
+        <span class="stat-label">DOJI / EMPATE</span>
+        <span class="stat-value" id="stat-dojis">0</span>
+      </div>
+      <div class="stat-card rate">
+        <span class="stat-label">EFECTIVIDAD</span>
+        <span class="stat-value" id="stat-rate">0%</span>
+      </div>
+    </section>
+
+    <!-- SELECTORES: ACTIVO DIGITAL/BINARIO Y TEMPORALIDAD -->
+    <section class="controls-bar">
+      <div class="control-group">
+        <label for="asset-select">Activo (Digital / Binario)</label>
+        <select id="asset-select">
+          <optgroup label="Forex / Binarias">
+            <option value="EUR/USD">EUR/USD (Binario)</option>
+            <option value="GBP/USD">GBP/USD (Binario)</option>
+            <option value="USD/JPY">USD/JPY (Binario)</option>
+            <option value="AUD/USD">AUD/USD (Binario)</option>
+            <option value="EUR/JPY">EUR/JPY (Binario)</option>
+            <option value="USD/CAD">USD/CAD (Binario)</option>
+          </optgroup>
+          <optgroup label="Activos Digitales / Cripto">
+            <option value="BTC/USD">BTC/USD (Digital)</option>
+            <option value="ETH/USD">ETH/USD (Digital)</option>
+            <option value="SOL/USD">SOL/USD (Digital)</option>
+            <option value="XRP/USD">XRP/USD (Digital)</option>
+          </optgroup>
+          <optgroup label="Materias Primas">
+            <option value="XAU/USD">Oro XAU/USD (Digital)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="tf-select">Temporalidad</label>
+        <select id="tf-select">
+          <option value="1min">1 Minuto</option>
+          <option value="5min">5 Minutos</option>
+          <option value="15min">15 Minutos</option>
+        </select>
+      </div>
+
+      <div class="countdown-box">
+        <span class="cd-label">CIERRE DE VELA</span>
+        <span class="cd-time" id="countdown-time">00:00</span>
+        <div class="cd-bar-bg">
+          <div class="cd-bar-fill" id="countdown-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTONES DE ESCANEO MANUAL Y AUTOMÁTICO -->
+    <section class="scan-actions">
+      <button type="button" id="btn-scan-manual" class="btn btn-primary btn-scan">
+        ESCANEAR
+      </button>
+      <button type="button" id="btn-scan-auto" class="btn btn-auto" aria-pressed="false">
+        ESCANEO AUTOMÁTICO: OFF
+      </button>
+    </section>
+
+    <!-- PANEL PREDICTOR PRINCIPAL -->
+    <section class="scanner-panel" id="scanner-panel">
+      <div class="scanner-header">
+        <span class="scanner-tag">PREDICCIÓN PRÓXIMA VELA</span>
+        <span id="next-candle-time">--:--:--</span>
+      </div>
+      <div class="signal-display" id="signal-display">
+        <div class="signal-main" id="signal-text">LISTO PARA ESCANEAR</div>
+        <div class="signal-sub" id="signal-pattern">Pulsa ESCANEAR o activa ESCANEO AUTOMÁTICO al cierre de vela</div>
+      </div>
+
+      <div class="reason-grid">
+        <div class="reason-card">
+          <span class="r-label">PATRÓN DETECTADO</span>
+          <strong id="meta-pattern">—</strong>
+        </div>
+        <div class="reason-card">
+          <span class="r-label">ÚLTIMA VELA</span>
+          <strong id="meta-last-candle">—</strong>
+        </div>
+        <div class="reason-card">
+          <span class="r-label">FUERZA / CALIDAD</span>
+          <strong id="meta-quality">—</strong>
+        </div>
+      </div>
+
+      <div class="explanation-box">
+        <h3>¿Por qué se tomó esta decisión?</h3>
+        <p id="explanation-text">El motor está analizando el cuerpo, las mechas superior e inferior y la secuencia de las últimas velas japonesas cerradas.</p>
+      </div>
+    </section>
+
+    <!-- RESULTADO DEL CIERRE Y HISTORIAL -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Registro de Predicciones al Cierre</h2>
+        <button id="btn-clear-stats" class="btn btn-danger">Borrar Estadística</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Activo / TF</th>
+              <th>Predicción</th>
+              <th>Patrón</th>
+              <th>Vela Real</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="history-body">
+            <tr><td colspan="6" class="empty-row">Aún no hay predicciones evaluadas al cierre.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- GRÁFICO DINÁMICO EN TIEMPO REAL -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Gráfico Dinámico en Tiempo Real</h2>
+        <span class="muted" id="chart-meta">EUR/USD • 1min</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="candle-chart" height="280"></canvas>
+      </div>
+    </section>
+
+    <!-- CONFIGURACIÓN API TWELVEDATA -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Conexión API Twelve Data</h2>
+        <span id="conn-state" class="pill off">Desconectado</span>
+      </div>
+      <div class="api-row">
+        <input type="password" id="api-key-input" placeholder="Ingresa tu API Key de Twelve Data..." autocomplete="off" />
+        <button id="btn-connect-api" class="btn btn-primary">Conectar</button>
+        <button id="btn-disconnect-api" class="btn btn-secondary">Desconectar</button>
+      </div>
+      <p class="hint">Tu clave se guarda únicamente en tu navegador (localStorage). Si está vacía, el gráfico funciona en modo simulación de velas.</p>
+    </section>
+
+    <!-- MANTENIMIENTO Y PWA -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Aplicación y Mantenimiento (PWA)</h2>
+        <span id="pwa-msg" class="muted">Listo</span>
+      </div>
+      <div class="pwa-actions">
+        <button id="btn-install" class="btn btn-primary">Instalar en PC / Android</button>
+        <button id="btn-clear-cache" class="btn btn-warning">Desinstalar / Borrar Caché</button>
+        <button id="btn-check-update" class="btn btn-secondary">Verificar Versión / Actualizar</button>
+      </div>
+    </section>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="footer">
+      <p><strong>CandleVision</strong> • Versión <strong>1.1.0</strong> • Fecha: <span id="footer-date">31/12/2026</span></p>
+      <p>Propietario y Diseñador: <strong>Marco Carvacho</strong></p>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
