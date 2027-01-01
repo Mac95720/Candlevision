@@ -3,25 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CandleVision v1.2.1 — Predictor de Velas Japonesas</title>
+  <title>CandleVision v1.3.0 — Predictor de Velas Japonesas</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <meta name="theme-color" content="#070b0e" />
-  <link rel="stylesheet" href="styles.css?v=1.2.1" />
+  <link rel="stylesheet" href="styles.css?v=1.3.0" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- HEADER -->
+    <!-- HEADER COMPACTO -->
     <header class="topbar">
       <div class="brand">
         <img src="icon.svg" alt="CandleVision Logo" class="brand-icon" />
         <div>
-          <h1>CANDLEVISION <span class="badge-ver">v1.2.1</span></h1>
-          <p class="subtitle">Motor Exclusivo de Velas Japonesas + Acción del Precio • <span id="live-indicator" class="dot-live"></span> LIVE</p>
+          <h1>CANDLEVISION <span class="badge-ver">v1.3.0</span></h1>
+          <p class="subtitle">Velas Japonesas + Acción del Precio • <span id="live-indicator" class="dot-live"></span> LIVE</p>
         </div>
       </div>
       <div class="conn-badge" id="api-status-badge">MODO DEMO</div>
     </header>
+
+    <!-- 1. SEÑAL PRINCIPAL + CONTEO REGRESIVO + FIGURA SVG (ARRIBA) -->
+    <section class="scanner-panel" id="scanner-panel">
+      <div class="scanner-header">
+        <span class="scanner-tag" id="mode-tag">PREDICCIÓN • OPCIÓN BINARIA</span>
+        <span id="next-candle-time">--:--:--</span>
+      </div>
+
+      <div class="signal-hero-grid">
+        <div class="signal-display" id="signal-display">
+          <div class="signal-main" id="signal-text">LISTO PARA ESCANEAR</div>
+          <div class="signal-sub" id="signal-pattern">Pulsa ESCANEAR o activa ESCANEO AUTOMÁTICO</div>
+        </div>
+
+        <div class="countdown-box">
+          <span class="cd-label">CIERRE DE VELA</span>
+          <span class="cd-time" id="countdown-time">00:00</span>
+          <div class="cd-bar-bg">
+            <div class="cd-bar-fill" id="countdown-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIGURA VISUAL DE LAS VELAS DE LA ESTRATEGIA -->
+      <div class="pattern-visual-card">
+        <div class="pattern-visual-header">
+          <span>Figura de la estrategia detectada</span>
+          <strong id="visual-pattern-title">En espera de análisis</strong>
+        </div>
+        <div id="pattern-svg-container" class="pattern-svg-wrap">
+          <svg viewBox="0 0 220 96" class="pattern-svg" aria-label="Diagrama de velas japonesas">
+            <line x1="20" y1="80" x2="200" y2="80" stroke="#1f333d" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="110" y="50" text-anchor="middle" fill="#82a0a8" font-size="11" font-family="system-ui, sans-serif">Pulsa ESCANEAR para visualizar el patrón</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BOTONES DE ESCANEO -->
+    <section class="scan-actions">
+      <button type="button" id="btn-scan-manual" class="btn btn-primary btn-scan">
+        ESCANEAR
+      </button>
+      <button type="button" id="btn-scan-auto" class="btn btn-auto" aria-pressed="false">
+        ESCANEO AUTOMÁTICO: OFF
+      </button>
+    </section>
+
+    <!-- 3. ESTRATEGIA OBSERVADA -->
+    <section class="card strategy-card">
+      <div class="reason-grid">
+        <div class="reason-card">
+          <span class="r-label">PATRÓN / ACCIÓN DEL PRECIO</span>
+          <strong id="meta-pattern">—</strong>
+        </div>
+        <div class="reason-card">
+          <span class="r-label">ÚLTIMA VELA</span>
+          <strong id="meta-last-candle">—</strong>
+        </div>
+        <div class="reason-card">
+          <span class="r-label">FUERZA / CALIDAD</span>
+          <strong id="meta-quality">—</strong>
+        </div>
+      </div>
+
+      <div class="explanation-box">
+        <h3>¿Por qué se tomó esta decisión?</h3>
+        <p id="explanation-text">El motor evalúa exclusivamente velas japonesas y estructura de acción del precio (incluyendo doble toque / tercer rebote en mínimos o máximos).</p>
+      </div>
+    </section>
+
+    <!-- 4. ESTADÍSTICAS -->
+    <section class="stats-hero">
+      <div class="stat-card win">
+        <span class="stat-label">ACIERTOS (WINS)</span>
+        <span class="stat-value" id="stat-wins">0</span>
+      </div>
+      <div class="stat-card loss">
+        <span class="stat-label">FALLOS (LOSSES)</span>
+        <span class="stat-value" id="stat-losses">0</span>
+      </div>
+      <div class="stat-card doji">
+        <span class="stat-label">DOJI / EMPATE</span>
+        <span class="stat-value" id="stat-dojis">0</span>
+      </div>
+      <div class="stat-card rate">
+        <span class="stat-label">EFECTIVIDAD</span>
+        <span class="stat-value" id="stat-rate">0%</span>
+      </div>
+    </section>
 
     <!-- SELECTORES: ACTIVO (SOLO BINARIAS / DIGITALES) Y TEMPORALIDAD -->
     <section class="controls-bar">
@@ -53,76 +143,6 @@
           <option value="5min">5 Minutos</option>
           <option value="15min">15 Minutos</option>
         </select>
-      </div>
-
-      <div class="countdown-box">
-        <span class="cd-label">CIERRE DE VELA</span>
-        <span class="cd-time" id="countdown-time">00:00</span>
-        <div class="cd-bar-bg">
-          <div class="cd-bar-fill" id="countdown-bar"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 1. CUADRO DE SEÑAL (PRIMERO) -->
-    <section class="scanner-panel" id="scanner-panel">
-      <div class="scanner-header">
-        <span class="scanner-tag" id="mode-tag">PREDICCIÓN PRÓXIMA VELA • OPCIÓN BINARIA</span>
-        <span id="next-candle-time">--:--:--</span>
-      </div>
-      <div class="signal-display" id="signal-display">
-        <div class="signal-main" id="signal-text">LISTO PARA ESCANEAR</div>
-        <div class="signal-sub" id="signal-pattern">Pulsa ESCANEAR o activa ESCANEO AUTOMÁTICO al cierre de vela</div>
-      </div>
-
-      <div class="reason-grid">
-        <div class="reason-card">
-          <span class="r-label">PATRÓN / ACCIÓN DEL PRECIO</span>
-          <strong id="meta-pattern">—</strong>
-        </div>
-        <div class="reason-card">
-          <span class="r-label">ÚLTIMA VELA</span>
-          <strong id="meta-last-candle">—</strong>
-        </div>
-        <div class="reason-card">
-          <span class="r-label">FUERZA / CALIDAD</span>
-          <strong id="meta-quality">—</strong>
-        </div>
-      </div>
-
-      <div class="explanation-box">
-        <h3>¿Por qué se tomó esta decisión?</h3>
-        <p id="explanation-text">El motor evalúa exclusivamente velas japonesas y estructura de acción del precio (incluyendo doble toque / tercer rebote en mínimos o máximos).</p>
-      </div>
-    </section>
-
-    <!-- 2. BOTONES DE ESCANEO (SEGUNDO) -->
-    <section class="scan-actions">
-      <button type="button" id="btn-scan-manual" class="btn btn-primary btn-scan">
-        ESCANEAR
-      </button>
-      <button type="button" id="btn-scan-auto" class="btn btn-auto" aria-pressed="false">
-        ESCANEO AUTOMÁTICO: OFF
-      </button>
-    </section>
-
-    <!-- 3. ESTADÍSTICAS (TERCERO) -->
-    <section class="stats-hero">
-      <div class="stat-card win">
-        <span class="stat-label">ACIERTOS (WINS)</span>
-        <span class="stat-value" id="stat-wins">0</span>
-      </div>
-      <div class="stat-card loss">
-        <span class="stat-label">FALLOS (LOSSES)</span>
-        <span class="stat-value" id="stat-losses">0</span>
-      </div>
-      <div class="stat-card doji">
-        <span class="stat-label">DOJI / EMPATE</span>
-        <span class="stat-value" id="stat-dojis">0</span>
-      </div>
-      <div class="stat-card rate">
-        <span class="stat-label">EFECTIVIDAD</span>
-        <span class="stat-value" id="stat-rate">0%</span>
       </div>
     </section>
 
@@ -158,7 +178,7 @@
         <span class="muted" id="chart-meta">EUR/USD • BINARIA • 1min</span>
       </div>
       <div class="chart-container">
-        <canvas id="candle-chart" height="280"></canvas>
+        <canvas id="candle-chart" height="250"></canvas>
       </div>
     </section>
 
@@ -191,11 +211,11 @@
 
     <!-- PIE DE PÁGINA -->
     <footer class="footer">
-      <p><strong>CandleVision</strong> • Versión <strong>1.2.1</strong> • Fecha: <span id="footer-date">31/12/2026</span></p>
+      <p><strong>CandleVision</strong> • Versión <strong>1.3.0</strong> • Fecha: <span id="footer-date">01/01/2027</span></p>
       <p>Propietario y Diseñador: <strong>Marco Carvacho</strong></p>
     </footer>
   </div>
 
-  <script type="module" src="app.js?v=1.2.1"></script>
+  <script type="module" src="app.js?v=1.3.0"></script>
 </body>
 </html>

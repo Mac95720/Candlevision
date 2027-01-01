@@ -1,5 +1,5 @@
 {
-  "name": "CandleVision v1.2.1",
+  "name": "CandleVision v1.3.0",
   "short_name": "CandleVision",
   "description": "Predictor de velas japonesas y acción del precio para opciones binarias y digitales.",
   "start_url": "./index.html",

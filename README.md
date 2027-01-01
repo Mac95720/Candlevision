@@ -1,14 +1,11 @@
-# CandleVision v1.2.1
+# CandleVision v1.3.0
 
 Predictor de velas japonesas y acción del precio exclusivo para opciones binarias y digitales (sin margen/apalancamiento).
 
 - **Propietario / Diseñador:** Marco Carvacho
-- **Fecha:** 31/12/2026
-- **Versión:** 1.2.1
+- **Fecha:** 01/01/2027
+- **Versión:** 1.3.0
 
-## Novedades v1.2.1
-- Revisión completa de IDs entre `index.html` y `app.js` (0 discrepancias).
-- Validación de `manifest.webmanifest` como JSON válido.
-- `sw.js` con `ignoreSearch: true`, soporte `SKIP_WAITING` y limpieza estricta de cachés anteriores.
-- Registro del Service Worker con `{ updateViaCache: 'none' }` y cache-busting `?v=1.2.1` en `styles.css`, `app.js` y `engine.js`.
-- Protección `try/catch` al leer estadísticas desde `localStorage`.
+## Novedades v1.3.0
+- Diseño compacto con menos scroll: **1) Señal + Conteo regresivo + Figura SVG**, **2) Botones de escaneo**, **3) Estrategia observada**, **4) Estadísticas**.
+- **Diagrama SVG dinámico** de las velas de cada patrón detectado (Martillo, Estrella Fugaz, Envolvente Alcista/Bajista, Estrella de la Mañana/Tarde, Tres Soldados Blancos, Tres Cuervos Negros, Doble Toque en Soporte/Resistencia, Marubozu, Doji e Impulso).

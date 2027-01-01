@@ -1,6 +1,6 @@
-import { analyzeCandlesticks } from './engine.js?v=1.2.1';
+import { analyzeCandlesticks } from './engine.js?v=1.3.0';
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 const STORAGE_STATS_KEY = 'candlevision_stats_v1';
 const STORAGE_API_KEY = 'candlevision_twelvedata_key';
 
@@ -29,6 +29,8 @@ const els = {
   signalDisplay: document.getElementById('signal-display'),
   signalText: document.getElementById('signal-text'),
   signalPattern: document.getElementById('signal-pattern'),
+  visualPatternTitle: document.getElementById('visual-pattern-title'),
+  patternSvgContainer: document.getElementById('pattern-svg-container'),
   metaPattern: document.getElementById('meta-pattern'),
   metaLast: document.getElementById('meta-last-candle'),
   metaQuality: document.getElementById('meta-quality'),
@@ -42,6 +44,126 @@ const els = {
   pwaMsg: document.getElementById('pwa-msg')
 };
 
+function candleSVG(x, wickTop, wickBottom, bodyTop, bodyH, color) {
+  return `
+    <line x1="${x}" y1="${wickTop}" x2="${x}" y2="${wickBottom}" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="${x - 10}" y="${bodyTop}" width="20" height="${Math.max(bodyH, 3)}" rx="2.5" fill="${color}"/>
+  `;
+}
+
+function renderPatternDiagram(patternKey, patternName) {
+  const G = '#00ff88';
+  const R = '#ff4757';
+  const A = '#feca57';
+  const C = '#00d2ff';
+  let inner = '';
+
+  switch (patternKey) {
+    case 'hammer':
+      inner = candleSVG(60, 16, 56, 20, 30, R)
+            + candleSVG(110, 26, 82, 28, 12, G)
+            + candleSVG(160, 16, 52, 20, 28, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">Martillo (vela central)</text>`;
+      break;
+    case 'shooting_star':
+      inner = candleSVG(60, 38, 78, 42, 30, G)
+            + candleSVG(110, 10, 68, 52, 12, R)
+            + candleSVG(160, 40, 80, 46, 28, R)
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">Estrella Fugaz (vela central)</text>`;
+      break;
+    case 'engulfing_bull':
+      inner = candleSVG(65, 34, 70, 40, 22, R)
+            + candleSVG(115, 16, 78, 22, 48, G)
+            + candleSVG(165, 12, 48, 16, 26, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">La verde envuelve a la roja</text>`;
+      break;
+    case 'engulfing_bear':
+      inner = candleSVG(65, 24, 60, 30, 22, G)
+            + candleSVG(115, 14, 78, 22, 48, R)
+            + candleSVG(165, 44, 80, 48, 26, R)
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">La roja envuelve a la verde</text>`;
+      break;
+    case 'morning_star':
+      inner = candleSVG(60, 14, 66, 20, 40, R)
+            + candleSVG(110, 56, 80, 64, 8, A)
+            + candleSVG(160, 18, 66, 24, 36, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">Reversión alcista (3 velas)</text>`;
+      break;
+    case 'evening_star':
+      inner = candleSVG(60, 24, 78, 30, 40, G)
+            + candleSVG(110, 10, 36, 18, 8, A)
+            + candleSVG(160, 22, 74, 28, 38, R)
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">Reversión bajista (3 velas)</text>`;
+      break;
+    case 'three_soldiers':
+      inner = candleSVG(60, 50, 80, 54, 22, G)
+            + candleSVG(110, 32, 62, 36, 22, G)
+            + candleSVG(160, 14, 44, 18, 22, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">3 velas alcistas crecientes</text>`;
+      break;
+    case 'three_crows':
+      inner = candleSVG(60, 14, 44, 18, 22, R)
+            + candleSVG(110, 32, 62, 36, 22, R)
+            + candleSVG(160, 50, 80, 54, 22, R)
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">3 velas bajistas decrecientes</text>`;
+      break;
+    case 'double_support':
+      inner = `<line x1="22" y1="68" x2="198" y2="68" stroke="${C}" stroke-width="1.8" stroke-dasharray="5 3"/>`
+            + candleSVG(55, 28, 68, 34, 26, R)
+            + candleSVG(110, 34, 68, 40, 20, R)
+            + candleSVG(165, 20, 68, 28, 30, G)
+            + `<circle cx="55" cy="68" r="4" fill="${C}"/><circle cx="110" cy="68" r="4" fill="${C}"/><circle cx="165" cy="68" r="4" fill="${G}"/>`
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">Soporte: 2 toques + 3er rebote CALL</text>`;
+      break;
+    case 'double_resistance':
+      inner = `<line x1="22" y1="22" x2="198" y2="22" stroke="${C}" stroke-width="1.8" stroke-dasharray="5 3"/>`
+            + candleSVG(55, 22, 62, 28, 26, G)
+            + candleSVG(110, 22, 58, 28, 22, G)
+            + candleSVG(165, 22, 70, 30, 30, R)
+            + `<circle cx="55" cy="22" r="4" fill="${C}"/><circle cx="110" cy="22" r="4" fill="${C}"/><circle cx="165" cy="22" r="4" fill="${R}"/>`
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">Resistencia: 2 toques + 3er rebote PUT</text>`;
+      break;
+    case 'marubozu_bull':
+      inner = candleSVG(60, 46, 74, 52, 16, R)
+            + candleSVG(110, 14, 76, 16, 58, G)
+            + candleSVG(160, 12, 42, 16, 20, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">Marubozu alcista (fuerza total)</text>`;
+      break;
+    case 'marubozu_bear':
+      inner = candleSVG(60, 18, 46, 22, 16, G)
+            + candleSVG(110, 14, 76, 16, 58, R)
+            + candleSVG(160, 48, 78, 52, 20, R)
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">Marubozu bajista (fuerza total)</text>`;
+      break;
+    case 'doji':
+      inner = candleSVG(60, 24, 62, 30, 26, R)
+            + candleSVG(110, 16, 72, 43, 3, A)
+            + candleSVG(160, 26, 62, 32, 24, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${A}" font-size="9" font-family="system-ui">Doji: indecisión (esperar)</text>`;
+      break;
+    case 'impulse_bull':
+      inner = candleSVG(60, 44, 72, 48, 18, R)
+            + candleSVG(110, 20, 72, 26, 38, G)
+            + candleSVG(160, 14, 48, 18, 24, G)
+            + `<text x="110" y="92" text-anchor="middle" fill="${G}" font-size="9" font-family="system-ui">Impulso alcista confirmado</text>`;
+      break;
+    case 'impulse_bear':
+      inner = candleSVG(60, 20, 48, 24, 18, G)
+            + candleSVG(110, 18, 70, 24, 38, R)
+            + candleSVG(160, 42, 76, 48, 24, R)
+            + `<text x="110" y="92" text-anchor="middle" fill="${R}" font-size="9" font-family="system-ui">Impulso bajista confirmado</text>`;
+      break;
+    default:
+      inner = candleSVG(60, 26, 64, 34, 20, '#627d87')
+            + candleSVG(110, 28, 66, 38, 18, '#627d87')
+            + candleSVG(160, 24, 62, 32, 20, '#627d87')
+            + `<text x="110" y="92" text-anchor="middle" fill="#82a0a8" font-size="9" font-family="system-ui">Sin patrón claro todavía</text>`;
+  }
+
+  els.visualPatternTitle.textContent = patternName || 'Sin patrón';
+  els.patternSvgContainer.innerHTML = `<svg viewBox="0 0 220 98" class="pattern-svg" aria-label="${patternName}">${inner}</svg>`;
+}
+
 function currentMode() {
   const opt = els.asset.options[els.asset.selectedIndex];
   return opt?.dataset?.mode || 'BINARIA';
@@ -49,7 +171,7 @@ function currentMode() {
 
 function syncModeLabels() {
   const mode = currentMode();
-  els.modeTag.textContent = `PREDICCIÓN PRÓXIMA VELA • OPCIÓN ${mode}`;
+  els.modeTag.textContent = `PREDICCIÓN • OPCIÓN ${mode}`;
   els.chartMeta.textContent = `${els.asset.value} • ${mode} • ${els.tf.value}`;
 }
 
@@ -96,7 +218,7 @@ function drawChart() {
   const ctx = canvas.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
   const width = canvas.clientWidth || 600;
-  const height = 280;
+  const height = 250;
   canvas.width = width * dpr;
   canvas.height = height * dpr;
   ctx.scale(dpr, dpr);
@@ -222,12 +344,14 @@ function evaluatePreviousAndPredict() {
 
   els.signalDisplay.className = 'signal-display ' + (analysis.decision === 'CALL' ? 'call' : analysis.decision === 'PUT' ? 'put' : '');
   els.signalText.textContent = analysis.decision === 'CALL' ? 'COMPRAR (CALL ▲)' : analysis.decision === 'PUT' ? 'VENDER (PUT ▼)' : 'ESPERAR';
-  els.signalPattern.textContent = `Patrón / PA: ${analysis.pattern}`;
+  els.signalPattern.textContent = `Patrón: ${analysis.pattern}`;
   els.metaPattern.textContent = analysis.pattern;
   els.metaLast.textContent = analysis.lastCandle;
   els.metaQuality.textContent = analysis.quality;
   els.explanation.textContent = analysis.reason;
   document.getElementById('next-candle-time').textContent = new Date().toLocaleTimeString();
+
+  renderPatternDiagram(analysis.patternKey, analysis.pattern);
 }
 
 function tickLiveCandle() {
@@ -387,7 +511,7 @@ document.getElementById('btn-check-update').addEventListener('click', async () =
 });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=1.2.1', { updateViaCache: 'none' }).catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=1.3.0', { updateViaCache: 'none' }).catch(() => {});
 }
 
 setInterval(() => {
